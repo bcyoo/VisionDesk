@@ -1,0 +1,35 @@
+param([switch]$Check, [switch]$Snapshot, [switch]$Run, [switch]$Publish)
+$ErrorActionPreference = 'Stop'
+Set-Location -LiteralPath $PSScriptRoot
+function Invoke-Checked {
+    param([string]$Tool, [string[]]$Parameters)
+    & $Tool @Parameters
+    if ($LASTEXITCODE -ne 0) { throw "$Tool exited with $LASTEXITCODE" }
+}
+if ($env:VISION_PYTHON) { $python = $env:VISION_PYTHON }
+else {
+    $python = Join-Path $PSScriptRoot '.venv/Scripts/python.exe'
+    if (-not (Test-Path -LiteralPath $python)) { Invoke-Checked python @('-m','venv','.venv') }
+    Invoke-Checked $python @('-m','pip','install','--only-binary=:all:','-r','analysis/requirements.txt')
+}
+Invoke-Checked $python @('analysis/scenes.py','build/scenes')
+$env:GOARCH='amd64'
+$env:CGO_ENABLED='0'
+Push-Location -LiteralPath 'server'
+try {
+    if ($Check) { Invoke-Checked go @('test','./...') }
+    Invoke-Checked go @('build','-trimpath','-buildvcs=false','-o','../build/archive.exe','.')
+} finally { Pop-Location }
+$out = Join-Path $PSScriptRoot 'out'
+$project = 'src/VisionDesk.csproj'
+if ($Publish) {
+    Invoke-Checked dotnet @('publish',$project,'-r','win-x64','--self-contained','false','-c','Release','-o',$out)
+} else {
+    Invoke-Checked dotnet @('build',$project,'-c','Release','-o',$out)
+}
+Copy-Item -LiteralPath 'build/archive.exe' -Destination $out -Force
+Copy-Item -LiteralPath 'build/scenes' -Destination $out -Recurse -Force
+$entry = Join-Path $out 'VisionDesk.dll'
+if ($Check) { Invoke-Checked dotnet @($entry,'--check') }
+if ($Snapshot) { Invoke-Checked dotnet @($entry,'--snapshot','docs/preview.png') }
+if ($Run) { Invoke-Checked dotnet @($entry) }

@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <Version>0.1.0</Version>
+    <Authors>bcyoo</Authors>
+    <RepositoryUrl>https://github.com/bcyoo/VisionDesk</RepositoryUrl>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>
