@@ -44,6 +44,14 @@ internal static class Checks
         Check.That(vm.Frame==0,"previous frame");
         vm.Forward.Execute(null);await vm.FlushAsync();
         Check.That(vm.Frame==1,"next frame");
+        if(Workspace.HasDemo){
+            vm.Traffic.Execute(null);await vm.FlushAsync();
+            foreach(int edge in new[]{59,65,0}){
+                vm.NextEvent.Execute(null);await vm.FlushAsync();
+                Check.That(vm.Cameras.Length==1&&vm.Cameras[0].Image!=null&&vm.Frame==edge,"AI review "+edge);
+            }
+            vm.Traffic.Execute(null);await vm.FlushAsync();
+        }
         if(Clip.Available)
         {
             if(Environment.GetEnvironmentVariable("VISION_INDEX_CHECK")=="1")

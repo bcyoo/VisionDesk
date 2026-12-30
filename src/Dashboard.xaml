@@ -11,7 +11,8 @@
             <TextBlock Text="EVENT PLAYBACK" Style="{StaticResource Tag}"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Ellipse Width="8" Height="8" Fill="{StaticResource Accent}" Margin="0,0,9,0"/>
-                <TextBlock Text="LOCAL   /   4 CH" Style="{StaticResource Tag}" Foreground="{StaticResource Accent}" Margin="0,0,20,0"/>
+                <TextBlock Text="{Binding SessionLabel}" Style="{StaticResource Tag}" Foreground="{StaticResource Accent}" Margin="0,0,20,0"/>
+                <Button Command="{Binding Traffic}" Content="{Binding DemoTitle}" Padding="12,6"/>
                 <Button Command="{Binding EditRoi}" Content="{Binding RoiName}" Padding="12,6"/>
                 <Button Command="{Binding Devices}" Content="장비" Padding="12,6"/>
                 <Button Command="{Binding ToggleRecord}" Content="{Binding RecName}" Padding="12,6"/>
@@ -51,8 +52,8 @@
                     </UniformGrid>
                     <UniformGrid Columns="2" Margin="0,4,-8,16"><Button Command="{Binding ZoomIn}" Content="확대  +"/><Button Command="{Binding ZoomOut}" Content="축소  −"/></UniformGrid>
                     <Border Height="1" Background="{StaticResource Rule}" Margin="0,0,0,14"/>
-                    <TextBlock Text="움직임 감지" Style="{StaticResource Header}"/>
-                    <TextBlock Text="{Binding Markers}" Foreground="#FFCE87" Margin="0,9,0,9"/>
+                    <TextBlock Text="{Binding EventTitle}" Style="{StaticResource Header}"/>
+                    <TextBlock Text="{Binding EventHint}" Foreground="#FFCE87" Margin="0,9,0,9"/>
                     <Button Command="{Binding NextEvent}" Content="다음 이벤트로 이동" Style="{StaticResource Primary}"/>
                 </StackPanel>
             </Border>

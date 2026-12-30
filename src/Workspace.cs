@@ -69,7 +69,7 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
     private ICommand Select(int index) => ActionCommand(()=> Choose(index));
     internal void Choose(int index)
     {
-        if ((uint)index>=4) return;
+        if ((uint)index>=4 || demo&&index!=0) return;
         if(selected!=index)StopMotion();selected=index;
         Arrange();
         Invalidate();
@@ -88,7 +88,7 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
     private ICommand Pan(double x,double y,double z=0,bool reset=false) => ActionCommand(()=>
     {
         if(analysis!=null)StopMotion();
-        if(live!=null||movies){Status="JPEG 가상 카메라용 이동입니다.";return;}
+        if(live!=null||movies||demo){Status="JPEG 가상 카메라용 이동입니다.";return;}
         if (reset) moves.Clear();
         if (moves.Count>=16) {Status="이동 명령 처리 중";return;}
         moves.Enqueue(new Move { Camera=selected,Pan=x,Tilt=y,Zoom=z,Reset=reset });
@@ -169,6 +169,7 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
         try
         {
             int position=frame;
+            if(demo){await ReviewFrame(position,current,request.Token);return;}
             if(query) {await Query(request.Token);position=frame;}
             if(movies)
             {

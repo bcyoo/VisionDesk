@@ -73,6 +73,7 @@ internal sealed partial class Workspace
     public string SourceName => movies?"MP4":"JPEG";
     public System.Windows.Input.ICommand ChangeSource => ActionCommand(()=>
     {
+        if(demo){EndDemo();Jump(0);return;}
         if(!movies&&!Clip.Available){ Status="MP4 시험 영상이 없습니다. -Media 옵션으로 빌드하세요.";return;}
         LoadSample(!movies);Jump(frame);
     });

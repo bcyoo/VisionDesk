@@ -86,6 +86,7 @@ internal sealed partial class Workspace
     public string RoiName=>analysis==null?"ROI":"분석 종료";
     public ICommand EditRoi=>ActionCommand(()=>{
         if(analysis!=null){StopMotion();return;}
+        if(demo){Status="분석 예제를 종료한 후 영역을 지정하세요.";return;}
         if(!processing.IsCompleted||selected>=loaded.Length||loaded[selected].Image is not {} img)return;
         if(live==null&&!movies&&img.PixelWidth!=432){Status="가상 카메라를 원점으로 이동하세요.";return;}
         analysis=CancellationTokenSource.CreateLinkedTokenSource(stop.Token);

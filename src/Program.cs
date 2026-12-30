@@ -44,10 +44,11 @@ internal static class Program
                     app.Shutdown(0);
                     return;
                 }
-                if (batch && args is not ["--snapshot", _])
+                if (batch && args is not ["--snapshot" or "--traffic", _])
                     throw new ArgumentException("Expected --check or --snapshot <image.png>");
                 await using var model = new Workspace();
                 await model.OpenAsync(batch);
+                if(args is ["--traffic",_]){model.Traffic.Execute(null);model.Jump(65);await model.FlushAsync();}
                 var view = new Dashboard { DataContext = model };
                 if (batch)
                 {

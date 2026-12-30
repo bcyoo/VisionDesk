@@ -8,11 +8,11 @@ internal sealed partial class Workspace
 {
     internal long Zero {get;private set;}
     internal Recording[] Ranges {get;private set;}=[];
-    internal int Lanes => movies ? Math.Max(4,Ranges.Select(v=>v.Camera+1).DefaultIfEmpty().Max()):4;
+    internal int Lanes => demo?1:movies ? Math.Max(4,Ranges.Select(v=>v.Camera+1).DefaultIfEmpty().Max()):4;
     public DateTime? Day {get;set;}=DateTime.UtcNow.Date;
     private bool query;
     private string backend="";
-    public ICommand Search => ActionCommand(()=>{StopMotion();query=true;Jump(0);});
+    public ICommand Search => ActionCommand(()=>{EndDemo();StopMotion();query=true;Jump(0);});
     private async Task Query(CancellationToken ct)
     {
         if(Day is not DateTime day||day.Year is <1970 or >9998)throw new InvalidDataException("UTC 날짜를 선택하세요.");

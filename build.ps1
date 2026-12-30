@@ -1,4 +1,4 @@
-param([switch]$Check, [switch]$Snapshot, [switch]$Run, [switch]$Publish, [switch]$Media)
+param([switch]$Check, [switch]$Snapshot, [switch]$Run, [switch]$Publish, [switch]$Media, [switch]$AI)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 function Invoke-Checked {
@@ -34,7 +34,12 @@ Copy-Item -LiteralPath 'build/scenes' -Destination $out -Recurse -Force
 New-Item -Path "$out/analysis" -ItemType Directory -Force | Out-Null
 Copy-Item -LiteralPath 'analysis/motion.py','analysis/scenes.py' -Destination "$out/analysis" -Force
 if ($Media) { & ./scripts/media.ps1 -Destination $out }
+if ($AI) {
+    Invoke-Checked $python @('analysis/train.py','build/roads.onnx')
+    Invoke-Checked $python @('analysis/roads.py','build/roads.onnx',"$out/demo")
+}
 $entry = Join-Path $out 'VisionDesk.dll'
 if ($Check) { Invoke-Checked dotnet @($entry,'--check') }
 if ($Snapshot) { Invoke-Checked dotnet @($entry,'--snapshot','docs/preview.png') }
+if ($Snapshot -and $AI) { Invoke-Checked dotnet @($entry,'--traffic','docs/traffic.png') }
 if ($Run) { Invoke-Checked dotnet @($entry) }
