@@ -4,6 +4,7 @@ option go_package = "visiondesk/rpc";
 option csharp_namespace = "VisionDesk.Rpc";
 
 service Archive {
+  rpc ProbePort(Ack) returns (Probe);
   rpc Catalog(Period) returns (Listing);
   rpc IndexFiles(Batch) returns (Ack);
   rpc Configure(Device) returns (Ack);
@@ -24,3 +25,5 @@ message Recording { int32 camera = 1; int64 start_ms = 2; int64 end_ms = 3; stri
 message Batch { repeated Recording items = 1; }
 message Detection { string uid = 1; int32 camera = 2; int64 stamp = 3; string kind = 4; string detail = 5; }
 message Listing { repeated Device devices = 1; repeated Recording items = 2; repeated Detection events = 3; string storage = 4; }
+
+message Probe {int32 port=1;}

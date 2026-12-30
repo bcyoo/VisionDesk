@@ -27,6 +27,7 @@ func (p camera) pose() *pb.Pose {
 
 type archive struct {
 	*library
+	lab *virtualLab
 
 	folder  string
 	mu      sync.RWMutex
@@ -119,6 +120,12 @@ func main() {
 		log.Fatal(err)
 	}
 	defer a.library.close()
+	lab, err := a.startLab()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer lab.http.Close()
+	defer lab.probe.Close()
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		log.Fatal(err)

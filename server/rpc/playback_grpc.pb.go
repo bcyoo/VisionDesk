@@ -19,6 +19,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	Archive_ProbePort_FullMethodName  = "/playback.Archive/ProbePort"
 	Archive_Catalog_FullMethodName    = "/playback.Archive/Catalog"
 	Archive_IndexFiles_FullMethodName = "/playback.Archive/IndexFiles"
 	Archive_Configure_FullMethodName  = "/playback.Archive/Configure"
@@ -30,6 +31,7 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ArchiveClient interface {
+	ProbePort(ctx context.Context, in *Ack, opts ...grpc.CallOption) (*Probe, error)
 	Catalog(ctx context.Context, in *Period, opts ...grpc.CallOption) (*Listing, error)
 	IndexFiles(ctx context.Context, in *Batch, opts ...grpc.CallOption) (*Ack, error)
 	Configure(ctx context.Context, in *Device, opts ...grpc.CallOption) (*Ack, error)
@@ -43,6 +45,16 @@ type archiveClient struct {
 
 func NewArchiveClient(cc grpc.ClientConnInterface) ArchiveClient {
 	return &archiveClient{cc}
+}
+
+func (c *archiveClient) ProbePort(ctx context.Context, in *Ack, opts ...grpc.CallOption) (*Probe, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Probe)
+	err := c.cc.Invoke(ctx, Archive_ProbePort_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *archiveClient) Catalog(ctx context.Context, in *Period, opts ...grpc.CallOption) (*Listing, error) {
@@ -99,6 +111,7 @@ func (c *archiveClient) Steer(ctx context.Context, in *Move, opts ...grpc.CallOp
 // All implementations must embed UnimplementedArchiveServer
 // for forward compatibility.
 type ArchiveServer interface {
+	ProbePort(context.Context, *Ack) (*Probe, error)
 	Catalog(context.Context, *Period) (*Listing, error)
 	IndexFiles(context.Context, *Batch) (*Ack, error)
 	Configure(context.Context, *Device) (*Ack, error)
@@ -114,6 +127,9 @@ type ArchiveServer interface {
 // pointer dereference when methods are called.
 type UnimplementedArchiveServer struct{}
 
+func (UnimplementedArchiveServer) ProbePort(context.Context, *Ack) (*Probe, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ProbePort not implemented")
+}
 func (UnimplementedArchiveServer) Catalog(context.Context, *Period) (*Listing, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Catalog not implemented")
 }
@@ -148,6 +164,24 @@ func RegisterArchiveServer(s grpc.ServiceRegistrar, srv ArchiveServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&Archive_ServiceDesc, srv)
+}
+
+func _Archive_ProbePort_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Ack)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ArchiveServer).ProbePort(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Archive_ProbePort_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ArchiveServer).ProbePort(ctx, req.(*Ack))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _Archive_Catalog_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -247,6 +281,10 @@ var Archive_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "playback.Archive",
 	HandlerType: (*ArchiveServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ProbePort",
+			Handler:    _Archive_ProbePort_Handler,
+		},
 		{
 			MethodName: "Catalog",
 			Handler:    _Archive_Catalog_Handler,

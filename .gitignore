@@ -22,3 +22,8 @@ artifacts/
 .vscode/
 *.tmp
 .DS_Store
+
+*.crt
+*.pem
+*.onnx
+*.pt

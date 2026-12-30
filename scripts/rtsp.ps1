@@ -3,7 +3,9 @@ $ErrorActionPreference='Stop'
 Set-Location -LiteralPath "$PSScriptRoot/.."
 $processes=@()
 try {
-    $broker=Start-Process -FilePath mediamtx.exe -ArgumentList 'scripts/rtsp.yml' -WindowStyle Hidden -PassThru
+    $lab=New-Item -ItemType Directory -Path 'build/relay' -Force
+    Copy-Item -LiteralPath scripts/rtsp.yml -Destination $lab.FullName -Force
+    $broker=Start-Process -FilePath mediamtx.exe -ArgumentList 'rtsp.yml' -WorkingDirectory $lab.FullName -WindowStyle Hidden -PassThru
     $processes+=$broker
     Start-Sleep -Milliseconds 1200
     if($broker.HasExited){throw 'MediaMTX startup'}
