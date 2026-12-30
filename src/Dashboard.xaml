@@ -12,6 +12,7 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Ellipse Width="8" Height="8" Fill="{StaticResource Accent}" Margin="0,0,9,0"/>
                 <TextBlock Text="LOCAL   /   4 CH" Style="{StaticResource Tag}" Foreground="{StaticResource Accent}" Margin="0,0,20,0"/>
+                <Button Command="{Binding EditRoi}" Content="{Binding RoiName}" Padding="12,6"/>
                 <Button Command="{Binding Devices}" Content="장비" Padding="12,6"/>
                 <Button Command="{Binding ToggleRecord}" Content="{Binding RecName}" Padding="12,6"/>
                 <Button Command="{Binding ToggleLive}" Content="{Binding LiveName}" Padding="12,6"/>

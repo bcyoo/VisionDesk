@@ -20,6 +20,8 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	Archive_ProbePort_FullMethodName  = "/playback.Archive/ProbePort"
+	Archive_Watch_FullMethodName      = "/playback.Archive/Watch"
+	Archive_Publish_FullMethodName    = "/playback.Archive/Publish"
 	Archive_Catalog_FullMethodName    = "/playback.Archive/Catalog"
 	Archive_IndexFiles_FullMethodName = "/playback.Archive/IndexFiles"
 	Archive_Configure_FullMethodName  = "/playback.Archive/Configure"
@@ -32,6 +34,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ArchiveClient interface {
 	ProbePort(ctx context.Context, in *Ack, opts ...grpc.CallOption) (*Probe, error)
+	Watch(ctx context.Context, in *Period, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Detection], error)
+	Publish(ctx context.Context, in *Detection, opts ...grpc.CallOption) (*Ack, error)
 	Catalog(ctx context.Context, in *Period, opts ...grpc.CallOption) (*Listing, error)
 	IndexFiles(ctx context.Context, in *Batch, opts ...grpc.CallOption) (*Ack, error)
 	Configure(ctx context.Context, in *Device, opts ...grpc.CallOption) (*Ack, error)
@@ -51,6 +55,35 @@ func (c *archiveClient) ProbePort(ctx context.Context, in *Ack, opts ...grpc.Cal
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Probe)
 	err := c.cc.Invoke(ctx, Archive_ProbePort_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *archiveClient) Watch(ctx context.Context, in *Period, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Detection], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &Archive_ServiceDesc.Streams[0], Archive_Watch_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[Period, Detection]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Archive_WatchClient = grpc.ServerStreamingClient[Detection]
+
+func (c *archiveClient) Publish(ctx context.Context, in *Detection, opts ...grpc.CallOption) (*Ack, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Ack)
+	err := c.cc.Invoke(ctx, Archive_Publish_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -112,6 +145,8 @@ func (c *archiveClient) Steer(ctx context.Context, in *Move, opts ...grpc.CallOp
 // for forward compatibility.
 type ArchiveServer interface {
 	ProbePort(context.Context, *Ack) (*Probe, error)
+	Watch(*Period, grpc.ServerStreamingServer[Detection]) error
+	Publish(context.Context, *Detection) (*Ack, error)
 	Catalog(context.Context, *Period) (*Listing, error)
 	IndexFiles(context.Context, *Batch) (*Ack, error)
 	Configure(context.Context, *Device) (*Ack, error)
@@ -129,6 +164,12 @@ type UnimplementedArchiveServer struct{}
 
 func (UnimplementedArchiveServer) ProbePort(context.Context, *Ack) (*Probe, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ProbePort not implemented")
+}
+func (UnimplementedArchiveServer) Watch(*Period, grpc.ServerStreamingServer[Detection]) error {
+	return status.Errorf(codes.Unimplemented, "method Watch not implemented")
+}
+func (UnimplementedArchiveServer) Publish(context.Context, *Detection) (*Ack, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Publish not implemented")
 }
 func (UnimplementedArchiveServer) Catalog(context.Context, *Period) (*Listing, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Catalog not implemented")
@@ -180,6 +221,35 @@ func _Archive_ProbePort_Handler(srv interface{}, ctx context.Context, dec func(i
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ArchiveServer).ProbePort(ctx, req.(*Ack))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Archive_Watch_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(Period)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(ArchiveServer).Watch(m, &grpc.GenericServerStream[Period, Detection]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Archive_WatchServer = grpc.ServerStreamingServer[Detection]
+
+func _Archive_Publish_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Detection)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ArchiveServer).Publish(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Archive_Publish_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ArchiveServer).Publish(ctx, req.(*Detection))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -286,6 +356,10 @@ var Archive_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Archive_ProbePort_Handler,
 		},
 		{
+			MethodName: "Publish",
+			Handler:    _Archive_Publish_Handler,
+		},
+		{
 			MethodName: "Catalog",
 			Handler:    _Archive_Catalog_Handler,
 		},
@@ -306,6 +380,12 @@ var Archive_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Archive_Steer_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "Watch",
+			Handler:       _Archive_Watch_Handler,
+			ServerStreams: true,
+		},
+	},
 	Metadata: "playback.proto",
 }

@@ -10,6 +10,7 @@ internal static class Checks
         await server.Connect();
         var api = server.Client;
         await Equipment.Verify(api);
+        if(Environment.GetEnvironmentVariable("VISION_DSN")==null)await Motion.Verify(api);
         var reply = await api.ReadAsync(new Seek { Frame = 30 }, deadline: DateTime.UtcNow.AddSeconds(4));
         Check.That(reply.Views.Count == 4 && reply.Views.Select(v => v.Camera).Distinct().Count() == 4, "one seek, four cameras");
         Check.That(reply.Markers.Select(m => m.Camera).Distinct().Count() == 4, "motion on all routes");

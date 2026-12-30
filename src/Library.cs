@@ -12,7 +12,7 @@ internal sealed partial class Workspace
     public DateTime? Day {get;set;}=DateTime.UtcNow.Date;
     private bool query;
     private string backend="";
-    public ICommand Search => ActionCommand(()=>{query=true;Jump(0);});
+    public ICommand Search => ActionCommand(()=>{StopMotion();query=true;Jump(0);});
     private async Task Query(CancellationToken ct)
     {
         if(Day is not DateTime day||day.Year is <1970 or >9998)throw new InvalidDataException("UTC 날짜를 선택하세요.");
@@ -22,7 +22,7 @@ internal sealed partial class Workspace
         backend=result.Storage;query=false;movies=true;
         Zero=first;Count=864000;
         Ranges=result.Items.Where(x=>x.Camera is >=0 and <16 && x.EndMs>x.StartMs && Path.GetFileName(x.Filename)==x.Filename).ToArray();
-        Points=result.Events.Select(e=>new Pin((int)((e.Stamp-first)/100),e.Camera)).ToArray();
+        Points=result.Events.Where(e=>e.Kind!="end").OrderBy(e=>e.Stamp).ThenBy(e=>e.Camera).Select(e=>new Pin((int)((e.Stamp-first)/100),e.Camera)).ToArray();
         frame=Ranges.Length==0?0:(int)Math.Clamp((Ranges.Min(x=>x.StartMs)-first)/100,0,Last);
         Rebase();Refresh(nameof(Count));
     }
@@ -36,7 +36,7 @@ internal sealed partial class Workspace
     }
     private void LoadSample(bool useMovies)
     {
-        query=false;movies=useMovies;Zero=0;Count=movies?120:100;backend="";
+        StopMotion();query=false;movies=useMovies;Zero=0;Count=movies?120:100;backend="";
         Ranges=Enumerable.Range(0,4).Select(id=>new Recording{Camera=id,Filename=$"{id}.mp4",
             StartMs=movies?Offsets[id]:0,EndMs=10000+(movies?Offsets[id]:0)}).ToArray();
         Points=[];Refresh(nameof(Count));

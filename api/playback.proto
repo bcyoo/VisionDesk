@@ -5,6 +5,8 @@ option csharp_namespace = "VisionDesk.Rpc";
 
 service Archive {
   rpc ProbePort(Ack) returns (Probe);
+  rpc Watch(Period) returns (stream Detection);
+  rpc Publish(Detection) returns (Ack);
   rpc Catalog(Period) returns (Listing);
   rpc IndexFiles(Batch) returns (Ack);
   rpc Configure(Device) returns (Ack);

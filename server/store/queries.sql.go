@@ -9,7 +9,7 @@ import (
 	"context"
 )
 
-const addEvent = `-- name: AddEvent :exec
+const addEvent = `-- name: AddEvent :execrows
 INSERT IGNORE INTO detections(uid,camera,stamp,kind,detail) VALUES(?,?,?,?,?)
 `
 
@@ -21,15 +21,18 @@ type AddEventParams struct {
 	Detail string
 }
 
-func (q *Queries) AddEvent(ctx context.Context, arg AddEventParams) error {
-	_, err := q.db.ExecContext(ctx, addEvent,
+func (q *Queries) AddEvent(ctx context.Context, arg AddEventParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, addEvent,
 		arg.Uid,
 		arg.Camera,
 		arg.Stamp,
 		arg.Kind,
 		arg.Detail,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const listCameras = `-- name: ListCameras :many

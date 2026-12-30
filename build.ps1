@@ -13,6 +13,8 @@ else {
     Invoke-Checked $python @('-m','pip','install','--only-binary=:all:','-r','analysis/requirements.txt')
 }
 Invoke-Checked $python @('analysis/scenes.py','build/scenes')
+if ($Check) { Invoke-Checked $python @('analysis/motion.py','--test') }
+$env:VISION_PYTHON = (Resolve-Path -LiteralPath $python).Path
 $env:GOARCH='amd64'
 $env:CGO_ENABLED='0'
 Push-Location -LiteralPath 'server'
@@ -29,6 +31,8 @@ if ($Publish) {
 }
 Copy-Item -LiteralPath 'build/archive.exe' -Destination $out -Force
 Copy-Item -LiteralPath 'build/scenes' -Destination $out -Recurse -Force
+New-Item -Path "$out/analysis" -ItemType Directory -Force | Out-Null
+Copy-Item -LiteralPath 'analysis/motion.py','analysis/scenes.py' -Destination "$out/analysis" -Force
 if ($Media) { & ./scripts/media.ps1 -Destination $out }
 $entry = Join-Path $out 'VisionDesk.dll'
 if ($Check) { Invoke-Checked dotnet @($entry,'--check') }

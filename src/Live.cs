@@ -79,7 +79,7 @@ internal sealed partial class Workspace
     public ICommand ToggleLive=>ActionCommand(()=>
     {
         if(live!=null){LeaveLive();Jump(frame);return;}
-        Invalidate();playing=false;
+        StopMotion();Invalidate();playing=false;
         live=CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
         var token=live.Token;
         feeds=addresses.Select(_=>new LiveFeed()).ToArray();
@@ -109,7 +109,7 @@ internal sealed partial class Workspace
     private void LeaveLive()
     {
         if(live==null)return;
-        StopRecording();
+        StopMotion();StopRecording();
         var old=live;live=null;old.Cancel();
         var jobs=retiring.ToArray();
         retiring.Clear();
@@ -120,7 +120,7 @@ internal sealed partial class Workspace
     {
         if(writer?.HasExited==true){StopRecording();Status="녹화 프로세스 종료 · 연결을 확인하세요.";Refresh();}
         bool changed=false;
-        for(int i=0;i<feeds.Length;i++)if(feeds[i].Poll(out var p)&&p!=null){loaded[i]=p;changed=true;}
+        for(int i=0;i<feeds.Length;i++)if(feeds[i].Poll(out var p)&&p!=null){loaded[i]=p;motion?.Feed(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),p);changed=true;}
         if(changed){Arrange();Refresh(nameof(Cameras));}
     }
 }

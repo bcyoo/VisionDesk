@@ -29,6 +29,7 @@ type library struct {
 	db    *sql.DB
 	file  string
 	state *pb.Listing
+	subs  map[chan *pb.Detection]*pb.Period
 }
 
 func openLibrary() (*library, error) {

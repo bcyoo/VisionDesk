@@ -49,7 +49,7 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
     public string Clock => TimeSpan.FromMilliseconds(Math.Max(shown,0)*100L).ToString(@"hh\:mm\:ss\.f");
     public string State => playing ? "일시 정지" : "재생";
     public string Selection { get; private set; } = "";
-    public string Markers => $"감지 시작 {Points.Length}건   ·   현재 {loaded.Count(x=>x.Moving)}개 채널";
+    public string Markers => signal.Length>0?signal:$"감지 시작 {Points.Length}건   ·   현재 {loaded.Count(x=>x.Moving)}개 채널";
     public Pane[] Cameras { get; private set; } = [];
     public Pin[] Points { get; private set; } = [];
     public ICommand Play { get; }
@@ -70,7 +70,7 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
     internal void Choose(int index)
     {
         if ((uint)index>=4) return;
-        selected=index;
+        if(selected!=index)StopMotion();selected=index;
         Arrange();
         Invalidate();
     }
@@ -87,6 +87,7 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
     public ICommand ZoomOut => Pan(0,0,-1);
     private ICommand Pan(double x,double y,double z=0,bool reset=false) => ActionCommand(()=>
     {
+        if(analysis!=null)StopMotion();
         if(live!=null||movies){Status="JPEG 가상 카메라용 이동입니다.";return;}
         if (reset) moves.Clear();
         if (moves.Count>=16) {Status="이동 명령 처리 중";return;}
@@ -174,6 +175,7 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
                 var rows=await Files(position,request.Token);
                 if(current!=epoch||closed)return;
                 loaded=rows;shown=position;
+                if(selected<rows.Length)motion?.Feed(Zero+position*100L,rows[selected]);
                 Selection=$"CH {selected+1:00}   /   MP4";
                 Status=$"녹화 영상   /   {backend}  {Ranges.Length}개 구간   ·   파일 시작 시각 + PTS   ·   휠로 확대/축소";
                 Arrange();Refresh();return;
@@ -184,6 +186,7 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
             var panes=await ReadPanes(reply,position,request.Token);
             if(current!=epoch||closed)return;
             loaded=panes;shown=position;
+            motion?.Feed(position*100L,panes[selected]);
             var p=reply.Views.FirstOrDefault(v=>v.Camera==selected)?.Pose;
             Selection=$"CH {selected+1:00}   ×{p?.Scale:0.0}   X{p?.X:0.00}  Y{p?.Y:0.00}";
             if(Points.Length==0)Points=reply.Markers.OrderBy(m=>m.Frame).ThenBy(m=>m.Camera).Select(m=>new Pin(m.Frame,m.Camera)).ToArray();
@@ -242,7 +245,7 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
         closed=true;
         timer.Stop();timer.Tick-=Tick;
         LeaveLive();stop.Cancel();
-        try{await active;await Task.WhenAll(retiring);}
+        try{await active;await processing;await Task.WhenAll(retiring);}
         finally{foreach(var clip in clips)clip.Dispose();await session.DisposeAsync();stop.Dispose();}
     }
 }

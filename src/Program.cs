@@ -32,7 +32,15 @@ internal static class Program
                 if (args is ["--live-check"]){await LiveChecks.Run();app.Shutdown(0);return;}
                 if (args is ["--check"])
                 {
-                    await Checks.Run();
+                    var isolated=Path.Combine(Path.GetTempPath(),"VisionDesk-"+Guid.NewGuid().ToString("N"));
+                    Environment.SetEnvironmentVariable("VISION_DATA",isolated);
+                    try { await Checks.Run(); }
+                    finally {
+                        if(Directory.Exists(isolated)) {
+                            File.Delete(Path.Combine(isolated,"catalog.json"));
+                            if(!Directory.EnumerateFileSystemEntries(isolated).Any())Directory.Delete(isolated);
+                        }
+                    }
                     app.Shutdown(0);
                     return;
                 }

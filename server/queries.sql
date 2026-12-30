@@ -13,7 +13,7 @@ REPLACE INTO cameras(camera,label,endpoint,roi) VALUES(?,?,?,?);
 -- name: RemoveCamera :exec
 DELETE FROM cameras WHERE camera = ?;
 
--- name: AddEvent :exec
+-- name: AddEvent :execrows
 INSERT IGNORE INTO detections(uid,camera,stamp,kind,detail) VALUES(?,?,?,?,?);
 
 -- name: ListEvents :many
