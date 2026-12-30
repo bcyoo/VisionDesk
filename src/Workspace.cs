@@ -17,7 +17,6 @@ internal sealed record Pane(int Id, string Name, BitmapSource? Image, bool Movin
 }
 internal sealed record Pin(int Frame, int Camera)
 {
-    public double Position => Frame*1053d/99;
     public string Label => $"CH {Camera + 1:00} · {Frame / 10.0:0.0} s";
 }
 
@@ -96,6 +95,7 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
 
     public Workspace()
     {
+        LoadSample(false);
         Play=ActionCommand(()=> {playing=!playing;Rebase();});
         Start=ActionCommand(()=>Jump(0));
         Back=ActionCommand(()=>Jump(frame-1));
@@ -165,13 +165,14 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
         try
         {
             int position=frame;
+            if(query) {await Query(request.Token);position=frame;}
             if(movies)
             {
                 var rows=await Files(position,request.Token);
                 if(current!=epoch||closed)return;
                 loaded=rows;shown=position;
                 Selection=$"CH {selected+1:00}   /   MP4";
-                Status="녹화 영상   /   각 채널의 파일 시작 시각 + PTS";
+                Status=$"녹화 영상   /   {backend}  {Ranges.Length}개 구간   ·   파일 시작 시각 + PTS   ·   휠로 확대/축소";
                 Arrange();Refresh();return;
             }
             var reply=await session.Client.ReadAsync(new Seek{Frame=position},
@@ -221,6 +222,7 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
     }
     public async Task OpenAsync(bool preview)
     {
+        if(preview)Day=new DateTime(2026,1,1);
         await session.Connect();
         await Update();
         Rebase();

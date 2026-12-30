@@ -19,14 +19,20 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Archive_Read_FullMethodName  = "/playback.Archive/Read"
-	Archive_Steer_FullMethodName = "/playback.Archive/Steer"
+	Archive_Catalog_FullMethodName    = "/playback.Archive/Catalog"
+	Archive_IndexFiles_FullMethodName = "/playback.Archive/IndexFiles"
+	Archive_Configure_FullMethodName  = "/playback.Archive/Configure"
+	Archive_Read_FullMethodName       = "/playback.Archive/Read"
+	Archive_Steer_FullMethodName      = "/playback.Archive/Steer"
 )
 
 // ArchiveClient is the client API for Archive service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ArchiveClient interface {
+	Catalog(ctx context.Context, in *Period, opts ...grpc.CallOption) (*Listing, error)
+	IndexFiles(ctx context.Context, in *Batch, opts ...grpc.CallOption) (*Ack, error)
+	Configure(ctx context.Context, in *Device, opts ...grpc.CallOption) (*Ack, error)
 	Read(ctx context.Context, in *Seek, opts ...grpc.CallOption) (*Mosaic, error)
 	Steer(ctx context.Context, in *Move, opts ...grpc.CallOption) (*Pose, error)
 }
@@ -37,6 +43,36 @@ type archiveClient struct {
 
 func NewArchiveClient(cc grpc.ClientConnInterface) ArchiveClient {
 	return &archiveClient{cc}
+}
+
+func (c *archiveClient) Catalog(ctx context.Context, in *Period, opts ...grpc.CallOption) (*Listing, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Listing)
+	err := c.cc.Invoke(ctx, Archive_Catalog_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *archiveClient) IndexFiles(ctx context.Context, in *Batch, opts ...grpc.CallOption) (*Ack, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Ack)
+	err := c.cc.Invoke(ctx, Archive_IndexFiles_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *archiveClient) Configure(ctx context.Context, in *Device, opts ...grpc.CallOption) (*Ack, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Ack)
+	err := c.cc.Invoke(ctx, Archive_Configure_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *archiveClient) Read(ctx context.Context, in *Seek, opts ...grpc.CallOption) (*Mosaic, error) {
@@ -63,6 +99,9 @@ func (c *archiveClient) Steer(ctx context.Context, in *Move, opts ...grpc.CallOp
 // All implementations must embed UnimplementedArchiveServer
 // for forward compatibility.
 type ArchiveServer interface {
+	Catalog(context.Context, *Period) (*Listing, error)
+	IndexFiles(context.Context, *Batch) (*Ack, error)
+	Configure(context.Context, *Device) (*Ack, error)
 	Read(context.Context, *Seek) (*Mosaic, error)
 	Steer(context.Context, *Move) (*Pose, error)
 	mustEmbedUnimplementedArchiveServer()
@@ -75,6 +114,15 @@ type ArchiveServer interface {
 // pointer dereference when methods are called.
 type UnimplementedArchiveServer struct{}
 
+func (UnimplementedArchiveServer) Catalog(context.Context, *Period) (*Listing, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Catalog not implemented")
+}
+func (UnimplementedArchiveServer) IndexFiles(context.Context, *Batch) (*Ack, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method IndexFiles not implemented")
+}
+func (UnimplementedArchiveServer) Configure(context.Context, *Device) (*Ack, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Configure not implemented")
+}
 func (UnimplementedArchiveServer) Read(context.Context, *Seek) (*Mosaic, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Read not implemented")
 }
@@ -100,6 +148,60 @@ func RegisterArchiveServer(s grpc.ServiceRegistrar, srv ArchiveServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&Archive_ServiceDesc, srv)
+}
+
+func _Archive_Catalog_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Period)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ArchiveServer).Catalog(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Archive_Catalog_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ArchiveServer).Catalog(ctx, req.(*Period))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Archive_IndexFiles_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Batch)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ArchiveServer).IndexFiles(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Archive_IndexFiles_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ArchiveServer).IndexFiles(ctx, req.(*Batch))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Archive_Configure_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Device)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ArchiveServer).Configure(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Archive_Configure_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ArchiveServer).Configure(ctx, req.(*Device))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _Archive_Read_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -145,6 +247,18 @@ var Archive_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "playback.Archive",
 	HandlerType: (*ArchiveServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "Catalog",
+			Handler:    _Archive_Catalog_Handler,
+		},
+		{
+			MethodName: "IndexFiles",
+			Handler:    _Archive_IndexFiles_Handler,
+		},
+		{
+			MethodName: "Configure",
+			Handler:    _Archive_Configure_Handler,
+		},
 		{
 			MethodName: "Read",
 			Handler:    _Archive_Read_Handler,

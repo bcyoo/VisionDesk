@@ -25,6 +25,10 @@ internal static class Program
             bool batch = args.Length > 0;
             try
             {
+                if (args is ["--index",var path])
+                {
+                    await Workspace.Register(path);app.Shutdown(0);return;
+                }
                 if (args is ["--check"])
                 {
                     await Checks.Run();

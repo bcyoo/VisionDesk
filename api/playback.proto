@@ -4,6 +4,9 @@ option go_package = "visiondesk/rpc";
 option csharp_namespace = "VisionDesk.Rpc";
 
 service Archive {
+  rpc Catalog(Period) returns (Listing);
+  rpc IndexFiles(Batch) returns (Ack);
+  rpc Configure(Device) returns (Ack);
   rpc Read (Seek) returns (Mosaic);
   rpc Steer (Move) returns (Pose);
 }
@@ -13,3 +16,11 @@ message Pose { double x = 1; double y = 2; double scale = 3; }
 message View { int32 camera = 1; bytes jpeg = 2; Pose pose = 3; bool motion = 4; string unavailable = 5; }
 message Marker { int32 camera = 1; int32 frame = 2; }
 message Mosaic { int32 frame = 1; repeated View views = 2; repeated Marker markers = 3; }
+
+message Ack { bool ok = 1; }
+message Period { int64 from_ms = 1; int64 until_ms = 2; }
+message Device { int32 camera = 1; string label = 2; string endpoint = 3; string roi = 4; bool remove = 5; }
+message Recording { int32 camera = 1; int64 start_ms = 2; int64 end_ms = 3; string filename = 4; }
+message Batch { repeated Recording items = 1; }
+message Detection { string uid = 1; int32 camera = 2; int64 stamp = 3; string kind = 4; string detail = 5; }
+message Listing { repeated Device devices = 1; repeated Recording items = 2; repeated Detection events = 3; string storage = 4; }

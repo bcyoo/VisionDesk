@@ -5,6 +5,7 @@ internal static class Checks
 {
     public static async Task Run()
     {
+        Check.That(Timeline.Map(250,500,10,101)==60 && Timeline.Map(1000,500,10,101)==110,"timeline coordinates");
         await using var server = new Session();
         await server.Connect();
         var api = server.Client;
@@ -43,6 +44,15 @@ internal static class Checks
         Check.That(vm.Frame==1,"next frame");
         if(Clip.Available)
         {
+            if(Environment.GetEnvironmentVariable("VISION_INDEX_CHECK")=="1")
+            {
+                vm.Day=new DateTime(2026,1,1);
+                vm.Search.Execute(null);await vm.FlushAsync();
+                Check.That(vm.Ranges.Any(x=>x.Camera==0)&&vm.Cameras[0].Image!=null,"recording lookup");
+                vm.Jump(150);await vm.FlushAsync();
+                Check.That(vm.Cameras[0].Image==null,"catalog gap");
+                vm.ChangeSource.Execute(null);await vm.FlushAsync();
+            }
             vm.ChangeSource.Execute(null);
             vm.Jump(0);await vm.FlushAsync();
             Check.That(vm.Cameras.Count(c=>c.Image!=null)==1,"MP4 staggered starts");

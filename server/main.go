@@ -26,7 +26,8 @@ func (p camera) pose() *pb.Pose {
 }
 
 type archive struct {
-	pb.UnimplementedArchiveServer
+	*library
+
 	folder  string
 	mu      sync.RWMutex
 	cameras [4]camera
@@ -39,7 +40,11 @@ func load(folder string) (*archive, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := &archive{folder: folder}
+	l, err := openLibrary()
+	if err != nil {
+		return nil, err
+	}
+	a := &archive{folder: folder, library: l}
 	if err = json.Unmarshal(b, &a.flags); err != nil {
 		return nil, err
 	}
@@ -113,6 +118,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	defer a.library.close()
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		log.Fatal(err)

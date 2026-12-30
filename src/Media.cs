@@ -67,15 +67,13 @@ internal sealed class Clip : IDisposable
 }
 internal sealed partial class Workspace
 {
-    private readonly Clip[] clips=Enumerable.Range(0,4).Select(_=>new Clip()).ToArray();
+    private readonly Clip[] clips=Enumerable.Range(0,16).Select(_=>new Clip()).ToArray();
     internal static readonly int[] Offsets=[0,500,1000,2000];
     private bool movies;
     public string SourceName => movies?"MP4":"JPEG";
     public System.Windows.Input.ICommand ChangeSource => ActionCommand(()=>
     {
-        if(!Clip.Available){ Status="MP4 시험 영상이 없습니다. -Media 옵션으로 빌드하세요.";return;}
-        movies=!movies;Points=[];Jump(frame);
+        if(!movies&&!Clip.Available){ Status="MP4 시험 영상이 없습니다. -Media 옵션으로 빌드하세요.";return;}
+        LoadSample(!movies);Jump(frame);
     });
-    private Task<Pane[]> Files(int pos,CancellationToken ct)=>Task.WhenAll(Enumerable.Range(0,4).Select(id=>
-        Task.Run(()=>clips[id].Read(id,Path.Combine(Clip.Folder,$"{id}.mp4"),Offsets[id],pos*100L,ct),ct)));
 }

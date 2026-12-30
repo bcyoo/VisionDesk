@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework><DebugType>none</DebugType></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" Version="3.28.2"/>
+    <PackageReference Include="Grpc.Core.Api" Version="2.71.0"/>
+    <PackageReference Include="Grpc.Tools" Version="2.71.0" PrivateAssets="All"/>
+    <Protobuf Include="playback.proto" GrpcServices="Client"/>
+  </ItemGroup>
+</Project>
