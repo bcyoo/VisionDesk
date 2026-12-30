@@ -165,6 +165,15 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
         try
         {
             int position=frame;
+            if(movies)
+            {
+                var rows=await Files(position,request.Token);
+                if(current!=epoch||closed)return;
+                loaded=rows;shown=position;
+                Selection=$"CH {selected+1:00}   /   MP4";
+                Status="녹화 영상   /   각 채널의 파일 시작 시각 + PTS";
+                Arrange();Refresh();return;
+            }
             var reply=await session.Client.ReadAsync(new Seek{Frame=position},
                 deadline:DateTime.UtcNow.AddSeconds(3),cancellationToken:request.Token);
             if(reply.Frame!=position)throw new InvalidDataException("Unexpected position");
@@ -229,6 +238,6 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
         timer.Stop();timer.Tick-=Tick;
         stop.Cancel();
         try{await active;}
-        finally{await session.DisposeAsync();stop.Dispose();}
+        finally{foreach(var clip in clips)clip.Dispose();await session.DisposeAsync();stop.Dispose();}
     }
 }

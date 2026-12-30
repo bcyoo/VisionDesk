@@ -41,5 +41,26 @@ internal static class Checks
         Check.That(vm.Frame==0,"previous frame");
         vm.Forward.Execute(null);await vm.FlushAsync();
         Check.That(vm.Frame==1,"next frame");
+        if(Clip.Available)
+        {
+            vm.ChangeSource.Execute(null);
+            vm.Jump(0);await vm.FlushAsync();
+            Check.That(vm.Cameras.Count(c=>c.Image!=null)==1,"MP4 staggered starts");
+            foreach(int index in new[]{37,98,45,20})
+            {
+                vm.Jump(index);await vm.FlushAsync();
+                Check.That(vm.Cameras.All(c=>c.Image?.IsFrozen==true),"four MP4 streams "+index);
+            }
+            for(int id=0;id<4;id++)
+            {
+                using var d=Decoder.Open(System.IO.Path.Combine(Clip.Folder,$"{id}.mp4"));
+                foreach(long t in new long[]{3210,1970,8300,0,9900})
+                {
+                    var r=d.Read(t);
+                    Check.That(r.Image!=null&&r.Pts>=t&&r.Pts-t<100,"PTS "+id+"/"+t);
+                }
+                Check.That(d.Read(10000).Image==null,"end exclusive");
+            }
+        }
     }
 }

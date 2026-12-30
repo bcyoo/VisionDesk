@@ -1,4 +1,4 @@
-param([switch]$Check, [switch]$Snapshot, [switch]$Run, [switch]$Publish)
+param([switch]$Check, [switch]$Snapshot, [switch]$Run, [switch]$Publish, [switch]$Media)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 function Invoke-Checked {
@@ -29,6 +29,7 @@ if ($Publish) {
 }
 Copy-Item -LiteralPath 'build/archive.exe' -Destination $out -Force
 Copy-Item -LiteralPath 'build/scenes' -Destination $out -Recurse -Force
+if ($Media) { & ./scripts/media.ps1 -Destination $out }
 $entry = Join-Path $out 'VisionDesk.dll'
 if ($Check) { Invoke-Checked dotnet @($entry,'--check') }
 if ($Snapshot) { Invoke-Checked dotnet @($entry,'--snapshot','docs/preview.png') }

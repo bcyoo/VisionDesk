@@ -12,6 +12,7 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Ellipse Width="8" Height="8" Fill="{StaticResource Accent}" Margin="0,0,9,0"/>
                 <TextBlock Text="LOCAL   /   4 CH" Style="{StaticResource Tag}" Foreground="{StaticResource Accent}" Margin="0,0,20,0"/>
+                <Button Command="{Binding ChangeSource}" Content="{Binding SourceName}" Padding="14,6" ToolTip="JPEG와 MP4 전환"/>
                 <Button Command="{Binding Grid1}" Content="1" Padding="12,6"/><Button Command="{Binding Grid4}" Content="4" Padding="12,6"/><Button Command="{Binding Grid9}" Content="9" Padding="12,6"/><Button Command="{Binding Grid16}" Content="16" Padding="12,6"/>
             </StackPanel>
         </DockPanel>
