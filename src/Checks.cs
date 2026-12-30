@@ -54,6 +54,7 @@ internal static class Checks
         }
         if(Clip.Available)
         {
+            Surface.CheckAdapter();
             if(Environment.GetEnvironmentVariable("VISION_INDEX_CHECK")=="1")
             {
                 vm.Day=new DateTime(2026,1,1);
@@ -66,6 +67,14 @@ internal static class Checks
             vm.ChangeSource.Execute(null);
             vm.Jump(0);await vm.FlushAsync();
             Check.That(vm.Cameras.Count(c=>c.Image!=null)==1,"MP4 staggered starts");
+            if(Environment.GetEnvironmentVariable("VISION_GPU_CHECK")=="1"){
+                vm.Renderer.Execute(null);
+                vm.Jump(33);await vm.FlushAsync();
+                Check.That(vm.Cameras.All(c=>c.Display is System.Windows.Interop.D3DImage && c.Raw!=null),"four direct surfaces");
+                vm.Renderer.Execute(null);
+                await vm.FlushAsync();
+                Check.That(vm.Cameras.All(c=>c.Image!=null && c.Raw==null),"WPF fallback");
+            }
             foreach(int index in new[]{37,98,45,20})
             {
                 vm.Jump(index);await vm.FlushAsync();

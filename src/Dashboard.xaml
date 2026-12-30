@@ -8,10 +8,11 @@
             <Path Data="M0,0H13V13H0Z M18,0H31V13H18Z M0,18H13V31H0Z M18,18H31V31H18Z" Width="34" Height="34" Fill="{StaticResource Accent}" VerticalAlignment="Center" Stretch="Uniform" Margin="0,0,14,0"/>
             <TextBlock Text="VisionDesk" FontFamily="Segoe UI Semibold" FontSize="28"/>
             <Border BorderThickness="1,0,0,0" BorderBrush="#46556A" Height="21" Margin="21,0,19,0"/>
-            <TextBlock Text="EVENT PLAYBACK" Style="{StaticResource Tag}"/>
+            <TextBlock Text="PLAYBACK" Style="{StaticResource Tag}"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Ellipse Width="8" Height="8" Fill="{StaticResource Accent}" Margin="0,0,9,0"/>
                 <TextBlock Text="{Binding SessionLabel}" Style="{StaticResource Tag}" Foreground="{StaticResource Accent}" Margin="0,0,20,0"/>
+                <Button Command="{Binding Renderer}" Content="{Binding RenderMode}" Padding="10,6" ToolTip="WPF / Direct3D 11 표시 전환"/>
                 <Button Command="{Binding Traffic}" Content="{Binding DemoTitle}" Padding="12,6"/>
                 <Button Command="{Binding EditRoi}" Content="{Binding RoiName}" Padding="12,6"/>
                 <Button Command="{Binding Devices}" Content="장비" Padding="12,6"/>
@@ -34,7 +35,7 @@
                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" Foreground="{StaticResource Ink}"/>
                                 <TextBlock Text="{Binding Flag}" Foreground="{Binding Light}" HorizontalAlignment="Right" Style="{StaticResource Tag}"/>
                             </DockPanel>
-                            <Image Grid.Row="1" Source="{Binding Image}" Stretch="Uniform"/>
+                            <Image Grid.Row="1" Source="{Binding Display}" Stretch="Uniform"/>
                             <TextBlock Grid.Row="1" Text="{Binding Fault}" HorizontalAlignment="Center" Foreground="{StaticResource Muted}"/>
                         </Grid>
                     </Border>

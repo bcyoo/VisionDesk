@@ -79,7 +79,7 @@ internal sealed partial class Workspace
     public ICommand ToggleLive=>ActionCommand(()=>
     {
         if(live!=null){LeaveLive();Jump(frame);return;}
-        EndDemo();StopMotion();Invalidate();playing=false;
+        selected=Math.Min(selected,3);EndDemo();StopMotion();Invalidate();playing=false;
         live=CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
         var token=live.Token;
         feeds=addresses.Select(_=>new LiveFeed()).ToArray();

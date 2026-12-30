@@ -24,6 +24,10 @@ internal sealed class Decoder : SafeHandleZeroOrMinusOneIsInvalid
         d.Dispose();
         throw new IOException("영상 열기 실패");
     }
+    public long Fill(long target,Plane output){
+        var rc=ReadNative(this,target,output.Bytes,output.Bytes.Length,output.Width,output.Height,out long pts);
+        return rc switch { 0=>-1, 1=>pts, _=>throw new InvalidDataException("디코딩 실패") };
+    }
     public (BitmapSource? Image,long Pts) Read(long target,int width=432,int height=198)
     {
         if(target<0)return (null,-1);
@@ -41,13 +45,24 @@ internal sealed class Decoder : SafeHandleZeroOrMinusOneIsInvalid
         finally{ArrayPool<byte>.Shared.Return(bytes);}
     }
 }
+internal sealed class Plane(int width,int height)
+{
+    public int Width {get;}=width;
+    public int Height {get;}=height;
+    public byte[] Bytes {get;}=new byte[checked(width*height*4)];
+    public BitmapSource Freeze(){
+        var b=BitmapSource.Create(Width,Height,96,96,PixelFormats.Bgra32,null,Bytes,Width*4);
+        b.Freeze();return b;
+    }
+}
 internal sealed class Clip : IDisposable
 {
     public static string Folder => Path.Combine(AppContext.BaseDirectory,"media");
     public static bool Available => File.Exists(Path.Combine(Folder,"0.mp4")) && File.Exists(Path.Combine(AppContext.BaseDirectory,"visionmedia.dll"));
     private Decoder? decoder;
     private string? source;
-    public Pane Read(int id,string file,long start,long instant,CancellationToken token)
+    private Plane? front,back;
+    public Pane Read(int id,string file,long start,long instant,CancellationToken token,bool direct=false,Plane? displayed=null)
     {
         token.ThrowIfCancellationRequested();
         string name=$"CAM {id+1:00}";
@@ -56,6 +71,13 @@ internal sealed class Clip : IDisposable
         {
             if(file!=source){Dispose();source=file;}
             decoder??=Decoder.Open(file);
+            if(direct){
+                var buffer=front!=null&&front==displayed ? back??=new Plane(432,198) : front??=new Plane(432,198);
+                var t=decoder.Fill(instant-start,buffer);
+                token.ThrowIfCancellationRequested();
+                if(t<0)return new(id,name,null,false,false,"녹화 없음");
+                return new Pane(id,$"{name}   /   {(t+start)/1000d:0.000} s",null,false,false){Raw=buffer};
+            }
             var (image,pts)=decoder.Read(instant-start);
             token.ThrowIfCancellationRequested();
             if(image==null)return new(id,name,null,false,false,"녹화 없음");

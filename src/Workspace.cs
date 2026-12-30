@@ -11,6 +11,9 @@ namespace VisionDesk;
 
 internal sealed record Pane(int Id, string Name, BitmapSource? Image, bool Moving, bool Selected, string Fault = "")
 {
+    public Plane? Raw {get;init;}
+    public ImageSource? Output {get;init;}
+    public ImageSource? Display=>Output??Image;
     public string Flag => Fault != "" ? "—" : Moving ? "● MOTION" : "○ CLEAR";
     public Brush Light => Moving ? Brushes.Orange : Brushes.LightSlateGray;
     public Brush Outline => Selected ? Brushes.DeepSkyBlue : Brushes.DarkSlateGray;
@@ -24,10 +27,11 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
 {
     private readonly Session session = new();
     private readonly Queue<Move> moves = new();
-    private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(15) };
+    private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(8) };
     private readonly CancellationTokenSource stop = new();
     private CancellationTokenSource? seek;
     private Task active = Task.CompletedTask;
+    private long fineMs;
     private long epoch, anchor = Stopwatch.GetTimestamp();
     private int origin = 30, frame = 30, selected, shown = -1, grid = 2;
     private bool dirty = true, playing = true, closed;
@@ -69,7 +73,7 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
     private ICommand Select(int index) => ActionCommand(()=> Choose(index));
     internal void Choose(int index)
     {
-        if ((uint)index>=4 || demo&&index!=0) return;
+        if ((uint)index>=(movies&&live==null?Lanes:4) || demo&&index!=0) return;
         if(selected!=index)StopMotion();selected=index;
         Arrange();
         Invalidate();
@@ -114,7 +118,7 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
     }
     internal static int At(int start, double elapsedMs,double rate,int count) =>
         (int)((start+(long)(elapsedMs*rate/100))%count);
-    private void Rebase(){origin=frame;anchor=Stopwatch.GetTimestamp();}
+    private void Rebase(){fineMs=frame*100L;origin=frame;anchor=Stopwatch.GetTimestamp();}
     private void Invalidate()
     {
         ++epoch;dirty=true;seek?.Cancel();
@@ -133,8 +137,16 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
         if(!active.IsCompleted)return;
         if (playing&&!dirty)
         {
-            var n=At(origin,Stopwatch.GetElapsedTime(anchor).TotalMilliseconds,speed,Count);
-            if(n==frame)return;
+            var elapsed=Stopwatch.GetElapsedTime(anchor).TotalMilliseconds;
+            var n=At(origin,elapsed,speed,Count);
+            if(movies){
+                int hz=grid switch{4=>10,3=>15,_=>30};
+                long now=(origin*100L+(long)(elapsed*speed))%(Count*100L);
+                long bin=now*hz/1000;
+                if(bin==fineMs*hz/1000)return;
+                fineMs=(bin*1000+hz-1)/hz;
+                n=(int)(fineMs/100);
+            }else if(n==frame)return;
             frame=n;lastPin=null;dirty=true;Refresh(nameof(Frame));
         }
         if(dirty)active=UpdateSafe();
@@ -148,6 +160,7 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
             if(!closed&&!dirty){playing=false;Status=ex.GetBaseException().Message;Refresh();}
         }
     }
+    internal int DisplayCount{get;private set;}
     private void Arrange()
     {
         Cameras=Enumerable.Range(0,grid*grid).Select(i=>{
@@ -155,6 +168,7 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
             return id<loaded.Length?loaded[id] with {Selected=id==selected}:
                 new Pane(id,$"CAM {id+1:00}",null,false,false,"미등록");
         }).ToArray();
+        Present();
     }
     private async Task Update()
     {
@@ -173,10 +187,11 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
             if(query) {await Query(request.Token);position=frame;}
             if(movies)
             {
-                var rows=await Files(position,request.Token);
+                long target=fineMs;
+                var rows=await Files(target,request.Token);
                 if(current!=epoch||closed)return;
-                loaded=rows;shown=position;
-                if(selected<rows.Length)motion?.Feed(Zero+position*100L,rows[selected]);
+                loaded=rows;shown=position;DisplayCount++;
+                if(selected<rows.Length)motion?.Feed(Zero+target,rows[selected]);
                 Selection=$"CH {selected+1:00}   /   MP4";
                 Status=$"녹화 영상   /   {backend}  {Ranges.Length}개 구간   ·   파일 시작 시각 + PTS   ·   휠로 확대/축소";
                 Arrange();Refresh();return;
@@ -247,6 +262,6 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
         timer.Stop();timer.Tick-=Tick;
         LeaveLive();stop.Cancel();
         try{await active;await processing;await Task.WhenAll(retiring);}
-        finally{foreach(var clip in clips)clip.Dispose();await session.DisposeAsync();stop.Dispose();}
+        finally{DropSurfaces();foreach(var clip in clips)clip.Dispose();await session.DisposeAsync();stop.Dispose();}
     }
 }

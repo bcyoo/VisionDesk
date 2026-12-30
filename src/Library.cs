@@ -21,7 +21,7 @@ internal sealed partial class Workspace
         ct.ThrowIfCancellationRequested();
         backend=result.Storage;query=false;movies=true;
         Zero=first;Count=864000;
-        Ranges=result.Items.Where(x=>x.Camera is >=0 and <16 && x.EndMs>x.StartMs && Path.GetFileName(x.Filename)==x.Filename).ToArray();
+        selected=0;Ranges=result.Items.Where(x=>x.Camera is >=0 and <16 && x.EndMs>x.StartMs && Path.GetFileName(x.Filename)==x.Filename).ToArray();
         Points=result.Events.Where(e=>e.Kind!="end").OrderBy(e=>e.Stamp).ThenBy(e=>e.Camera).Select(e=>new Pin((int)((e.Stamp-first)/100),e.Camera)).ToArray();
         frame=Ranges.Length==0?0:(int)Math.Clamp((Ranges.Min(x=>x.StartMs)-first)/100,0,Last);
         Rebase();Refresh(nameof(Count));
@@ -36,19 +36,21 @@ internal sealed partial class Workspace
     }
     private void LoadSample(bool useMovies)
     {
-        StopMotion();query=false;movies=useMovies;Zero=0;Count=movies?120:100;backend="";
+        StopMotion();query=false;movies=useMovies;selected=Math.Min(selected,3);Zero=0;Count=movies?120:100;backend="";
         Ranges=Enumerable.Range(0,4).Select(id=>new Recording{Camera=id,Filename=$"{id}.mp4",
             StartMs=movies?Offsets[id]:0,EndMs=10000+(movies?Offsets[id]:0)}).ToArray();
         Points=[];Refresh(nameof(Count));
     }
-    private Task<Pane[]> Files(int pos,CancellationToken ct)
+    private Task<Pane[]> Files(long pos,CancellationToken ct)
     {
-        long now=Zero+pos*100L;
+        long now=Zero+pos;
         var rows=Enumerable.Range(0,Lanes).Select(id=>{
             var match=Ranges.LastOrDefault(x=>x.Camera==id&&x.StartMs<=now&&now<x.EndMs);
             if(match==null)return Task.FromResult(new Pane(id,$"CAM {id+1:00}",null,false,false,"녹화 없음"));
             var file=Path.Combine(Clip.Folder,match.Filename);
-            return Task.Run(()=>clips[id].Read(id,file,match.StartMs-Zero,pos*100L,ct),ct);
+            bool direct=gpu&&motion==null;
+            var current=id<loaded.Length?loaded[id].Raw:null;
+            return Task.Run(()=>clips[id].Read(id,file,match.StartMs-Zero,pos,ct,direct,current),ct);
         });
         return Task.WhenAll(rows);
     }

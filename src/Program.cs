@@ -25,6 +25,13 @@ internal static class Program
             bool batch = args.Length > 0;
             try
             {
+                if(args is ["--play-check"]){
+                    await Benchmark.Play();app.Shutdown(0);return;
+                }
+                if(args is ["--bench",var movie,var mode,var count,var lines,var rate,var seconds]){
+                    await Benchmark.Test(movie,mode,int.Parse(count),int.Parse(lines),int.Parse(rate),int.Parse(seconds));
+                    app.Shutdown(0);return;
+                }
                 if (args is ["--index",var path])
                 {
                     await Workspace.Register(path);app.Shutdown(0);return;
