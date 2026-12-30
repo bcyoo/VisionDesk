@@ -87,6 +87,7 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
     public ICommand ZoomOut => Pan(0,0,-1);
     private ICommand Pan(double x,double y,double z=0,bool reset=false) => ActionCommand(()=>
     {
+        if(live!=null||movies){Status="JPEG 가상 카메라용 이동입니다.";return;}
         if (reset) moves.Clear();
         if (moves.Count>=16) {Status="이동 명령 처리 중";return;}
         moves.Enqueue(new Move { Camera=selected,Pan=x,Tilt=y,Zoom=z,Reset=reset });
@@ -96,7 +97,7 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
     public Workspace()
     {
         LoadSample(false);
-        Play=ActionCommand(()=> {playing=!playing;Rebase();});
+        Play=ActionCommand(()=> {LeaveLive();playing=!playing;Rebase();});
         Start=ActionCommand(()=>Jump(0));
         Back=ActionCommand(()=>Jump(frame-1));
         Forward=ActionCommand(()=>Jump(frame+1));
@@ -119,14 +120,16 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
     }
     internal void Jump(int index)
     {
-        playing=false;lastPin=null;
+        LeaveLive();playing=false;lastPin=null;
         frame=Math.Clamp(index,0,Last);
         Rebase();Invalidate();
         Refresh(nameof(Frame));Refresh(nameof(State));
     }
     private void Tick(object? sender,EventArgs args)
     {
-        if (closed||!active.IsCompleted)return;
+        if (closed)return;
+        if(live!=null){PollLive();return;}
+        if(!active.IsCompleted)return;
         if (playing&&!dirty)
         {
             var n=At(origin,Stopwatch.GetElapsedTime(anchor).TotalMilliseconds,speed,Count);
@@ -238,8 +241,8 @@ internal sealed partial class Workspace : Observable, IAsyncDisposable
         if(closed)return;
         closed=true;
         timer.Stop();timer.Tick-=Tick;
-        stop.Cancel();
-        try{await active;}
+        LeaveLive();stop.Cancel();
+        try{await active;await Task.WhenAll(retiring);}
         finally{foreach(var clip in clips)clip.Dispose();await session.DisposeAsync();stop.Dispose();}
     }
 }

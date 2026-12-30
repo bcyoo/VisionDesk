@@ -29,6 +29,7 @@ internal static class Program
                 {
                     await Workspace.Register(path);app.Shutdown(0);return;
                 }
+                if (args is ["--live-check"]){await LiveChecks.Run();app.Shutdown(0);return;}
                 if (args is ["--check"])
                 {
                     await Checks.Run();
