@@ -3,3 +3,5 @@
 *.jpg binary
 *.jar binary
 *.exe binary
+
+*.pdf binary

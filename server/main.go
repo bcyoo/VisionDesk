@@ -1,4 +1,4 @@
-// A local, read-only archive. The parent owns the child through stdin.
+// Local archive and camera lab. The parent owns the child through stdin.
 package main
 
 import (
@@ -41,11 +41,7 @@ func load(folder string) (*archive, error) {
 	if err != nil {
 		return nil, err
 	}
-	l, err := openLibrary()
-	if err != nil {
-		return nil, err
-	}
-	a := &archive{folder: folder, library: l}
+	a := &archive{folder: folder}
 	if err = json.Unmarshal(b, &a.flags); err != nil {
 		return nil, err
 	}
@@ -63,7 +59,8 @@ func load(folder string) (*archive, error) {
 			}
 		}
 	}
-	return a, nil
+	a.library, err = openLibrary()
+	return a, err
 }
 
 func (a *archive) Read(ctx context.Context, req *pb.Seek) (*pb.Mosaic, error) {
@@ -130,7 +127,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	s := grpc.NewServer(grpc.MaxRecvMsgSize(1024))
+	s := grpc.NewServer(grpc.MaxRecvMsgSize(1 << 20))
 	pb.RegisterArchiveServer(s, a)
 	go func() { _, _ = io.Copy(io.Discard, os.Stdin); s.Stop() }()
 	fmt.Println(listener.Addr().(*net.TCPAddr).Port)

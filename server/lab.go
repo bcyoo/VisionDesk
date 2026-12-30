@@ -155,7 +155,9 @@ func (a *archive) soap(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(400)
 		return
 	}
-	a.cameras[id] = camera{x: math.Sin(p.angle * math.Pi / 180), y: -p.tilt / 90, zoom: 1 + p.zoom}
+	if name == "ContinuousMove" || name == "GotoPreset" {
+		a.cameras[id] = camera{x: math.Sin(p.angle * math.Pi / 180), y: -p.tilt / 90, zoom: 1 + p.zoom}
+	}
 	w.Header().Set("Content-Type", "application/soap+xml")
 	fmt.Fprintf(w, `%s<s:Body><%s:%sResponse>%s<lab:State angle="%.3f" tilt="%.3f" zoom="%.3f" focus="%.3f" moving="%t"/></%s:%sResponse></s:Body></s:Envelope>`, envelope, ns, name, reply, p.angle, p.tilt, 1+p.zoom, p.focus, p.moving, ns, name)
 }

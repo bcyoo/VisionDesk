@@ -25,27 +25,31 @@ internal static class Program
             bool batch = args.Length > 0;
             try
             {
-                if(args is ["--play-check"]){
-                    await Benchmark.Play();app.Shutdown(0);return;
-                }
-                if(args is ["--bench",var movie,var mode,var count,var lines,var rate,var seconds]){
-                    await Benchmark.Test(movie,mode,int.Parse(count),int.Parse(lines),int.Parse(rate),int.Parse(seconds));
-                    app.Shutdown(0);return;
-                }
-                if (args is ["--index",var path])
+                if (args is ["--play-check"])
                 {
-                    await Workspace.Register(path);app.Shutdown(0);return;
+                    await Benchmark.Play(); app.Shutdown(0); return;
                 }
-                if (args is ["--live-check"]){await LiveChecks.Run();app.Shutdown(0);return;}
+                if (args is ["--bench", var movie, var mode, var count, var lines, var rate, var seconds])
+                {
+                    await Benchmark.Test(movie, mode, int.Parse(count), int.Parse(lines), int.Parse(rate), int.Parse(seconds));
+                    app.Shutdown(0); return;
+                }
+                if (args is ["--index", var path])
+                {
+                    await Workspace.Register(path); app.Shutdown(0); return;
+                }
+                if (args is ["--live-check"]) { await LiveChecks.Run(); app.Shutdown(0); return; }
                 if (args is ["--check"])
                 {
-                    var isolated=Path.Combine(Path.GetTempPath(),"VisionDesk-"+Guid.NewGuid().ToString("N"));
-                    Environment.SetEnvironmentVariable("VISION_DATA",isolated);
+                    var isolated = Path.Combine(Path.GetTempPath(), "VisionDesk-" + Guid.NewGuid().ToString("N"));
+                    Environment.SetEnvironmentVariable("VISION_DATA", isolated);
                     try { await Checks.Run(); }
-                    finally {
-                        if(Directory.Exists(isolated)) {
-                            File.Delete(Path.Combine(isolated,"catalog.json"));
-                            if(!Directory.EnumerateFileSystemEntries(isolated).Any())Directory.Delete(isolated);
+                    finally
+                    {
+                        if (Directory.Exists(isolated))
+                        {
+                            File.Delete(Path.Combine(isolated, "catalog.json"));
+                            if (!Directory.EnumerateFileSystemEntries(isolated).Any()) Directory.Delete(isolated);
                         }
                     }
                     app.Shutdown(0);
@@ -55,7 +59,7 @@ internal static class Program
                     throw new ArgumentException("Expected --check or --snapshot <image.png>");
                 await using var model = new Workspace();
                 await model.OpenAsync(batch);
-                if(args is ["--traffic",_]){model.Traffic.Execute(null);model.Jump(65);await model.FlushAsync();}
+                if (args is ["--traffic", _]) { model.Traffic.Execute(null); model.Jump(65); await model.FlushAsync(); }
                 var view = new Dashboard { DataContext = model };
                 if (batch)
                 {

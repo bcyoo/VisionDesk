@@ -1,0 +1,19 @@
+VisionDesk 1.0.0    |    Windows x64
+
+압축을 새 폴더에 풀고 VisionDesk.exe를 실행하세요. .NET 8 Desktop Runtime x64가 필요합니다.
+개인 프로젝트의 미서명 실행 파일입니다. 네 개 카메라와 모든 번호판은 합성 데이터입니다.
+
+• 다음 이벤트로 이동 → 감지 시작 시각 5곳 탐색
+• 분석 예제 → 번호판 4702 · 5.9초 주정차 · 6.5초 횡단 검토. 추론 결과를 미리 생성했습니다.
+• 장비 → 가상 카메라 선택 → 휠로 확대 → 드래그 → 위치 저장과 이동
+
+선택 구성
+• MP4와 D3D11은 앱을 닫고 이 폴더에서 PowerShell 7.4 이상으로 pwsh -File ./enable-media.ps1 실행.
+  해시를 확인한 FFmpeg 8.1 공유 라이브러리와 CLI를 내려받습니다. VC++ x64 런타임도 필요합니다.
+  다시 실행한 뒤 상단 JPEG 버튼으로 MP4 전환, WPF 버튼으로 D3D11 전환.
+• 새 ROI 분석은 analysis/requirements.txt를 설치하고 VISION_PYTHON에 해당 python.exe 경로 지정.
+• RTSP는 로컬 송출기가 별도로 필요합니다. 저장소 scripts/rtsp.ps1 참고.
+• 장비와 녹화 구간 목록은 기본적으로 %APPDATA%/VisionDesk/catalog.json에 저장됩니다.
+  다른 폴더로 옮길 때는 녹화 파일과 목록을 함께 관리하세요.
+
+https://github.com/bcyoo/VisionDesk
