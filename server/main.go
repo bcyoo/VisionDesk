@@ -74,7 +74,8 @@ func (a *archive) Read(ctx context.Context, req *pb.Seek) (*pb.Mosaic, error) {
 		}
 		data, err := os.ReadFile(filepath.Join(a.folder, fmt.Sprintf("%d-%d.jpg", id, req.Frame)))
 		if err != nil {
-			return nil, status.Error(codes.NotFound, "incomplete camera set")
+			m.Views = append(m.Views, &pb.View{Camera: int32(id), Pose: p.pose(), Unavailable: "missing frame"})
+			continue
 		}
 		m.Views = append(m.Views, &pb.View{Camera: int32(id), Jpeg: data, Pose: p.pose(), Motion: a.flags[id][req.Frame]})
 	}

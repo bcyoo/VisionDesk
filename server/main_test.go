@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"math"
+	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 	pb "visiondesk/rpc"
@@ -32,5 +34,32 @@ func TestSteer(t *testing.T) {
 	}
 	if _, e := a.Read(ctx, &pb.Seek{Frame: -1}); e == nil {
 		t.Fatal("bad time")
+	}
+}
+
+func TestChannelFault(t *testing.T) {
+	a := &archive{folder: t.TempDir(), flags: make([][]bool, 4)}
+	for i := range a.cameras {
+		a.flags[i] = make([]bool, 100)
+		a.cameras[i].zoom = 1
+		if i != 2 {
+			if err := os.WriteFile(filepath.Join(a.folder, string(rune('0'+i))+"-30.jpg"), []byte("image"), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	m, e := a.Read(context.Background(), &pb.Seek{Frame: 30})
+	if e != nil || len(m.Views) != 4 {
+		t.Fatal(e)
+	}
+	for i, v := range m.Views {
+		if (len(v.Jpeg) == 0) != (i == 2) || (v.Unavailable != "") != (i == 2) {
+			t.Fatal(i)
+		}
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := a.Read(ctx, &pb.Seek{Frame: 30}); err == nil {
+		t.Fatal("cancelled seek")
 	}
 }

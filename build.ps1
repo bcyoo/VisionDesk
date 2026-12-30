@@ -17,7 +17,7 @@ $env:GOARCH='amd64'
 $env:CGO_ENABLED='0'
 Push-Location -LiteralPath 'server'
 try {
-    if ($Check) { Invoke-Checked go @('test','./...') }
+    if ($Check) { Invoke-Checked go @('test','-buildvcs=false','./...') }
     Invoke-Checked go @('build','-trimpath','-buildvcs=false','-o','../build/archive.exe','.')
 } finally { Pop-Location }
 $out = Join-Path $PSScriptRoot 'out'

@@ -10,6 +10,6 @@ service Archive {
 message Seek { int32 frame = 1; }
 message Move { int32 camera = 1; double pan = 2; double tilt = 3; double zoom = 4; bool reset = 5; }
 message Pose { double x = 1; double y = 2; double scale = 3; }
-message View { int32 camera = 1; bytes jpeg = 2; Pose pose = 3; bool motion = 4; }
+message View { int32 camera = 1; bytes jpeg = 2; Pose pose = 3; bool motion = 4; string unavailable = 5; }
 message Marker { int32 camera = 1; int32 frame = 2; }
 message Mosaic { int32 frame = 1; repeated View views = 2; repeated Marker markers = 3; }
